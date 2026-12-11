@@ -235,6 +235,87 @@ function initNavSlider() {
 }
 
 document.addEventListener('DOMContentLoaded', initNavSlider);
+
+// Chống trình duyệt khôi phục phiên đăng nhập cũ từ cache/bfcache sau khi đăng xuất
+(function () {
+    const isAuthenticated = @json(auth()->check());
+    const justLoggedOutFlag = @json((bool) session('logged_out'));
+    const isAuthPage = @json(request()->routeIs('login', 'register', 'password.*'));
+    const loginUrl = @json(route('login'));
+    const logoutAction = @json(route('logout'));
+    const STORAGE_KEY = 'just_logged_out';
+
+    function getStorageFlag() {
+        try {
+            return sessionStorage.getItem(STORAGE_KEY);
+        } catch (e) {
+            return null;
+        }
+    }
+
+    function setStorageFlag() {
+        try {
+            sessionStorage.setItem(STORAGE_KEY, '1');
+        } catch (e) {}
+    }
+
+    function clearStorageFlag() {
+        try {
+            sessionStorage.removeItem(STORAGE_KEY);
+        } catch (e) {}
+    }
+
+    if (isAuthenticated) {
+        clearStorageFlag();
+    } else if (justLoggedOutFlag) {
+        setStorageFlag();
+        if (isAuthPage && window.history && window.history.pushState) {
+            window.history.pushState({ loggedOutGuard: true }, '', window.location.href);
+            window.addEventListener('popstate', function () {
+                window.history.pushState({ loggedOutGuard: true }, '', loginUrl);
+                if (window.location.href !== loginUrl) {
+                    window.location.replace(loginUrl);
+                }
+            });
+        }
+    }
+
+    document.addEventListener('submit', function (e) {
+        const form = e.target;
+        if (form && form.getAttribute('action') === logoutAction) {
+            setStorageFlag();
+        }
+    });
+
+    document.addEventListener('click', function (e) {
+        const link = e.target.closest('a[href]');
+        if (!link) return;
+        const href = link.getAttribute('href') || '';
+        if (href && !href.startsWith('#') && !href.startsWith('javascript:')) {
+            clearStorageFlag();
+        }
+    });
+
+    window.addEventListener('pageshow', function (event) {
+        if (event.persisted) {
+            if (!isAuthPage && getStorageFlag() === '1') {
+                window.location.replace(loginUrl);
+            } else {
+                window.location.reload();
+            }
+            return;
+        }
+
+        const navEntries = window.performance && window.performance.getEntriesByType
+            ? window.performance.getEntriesByType('navigation')
+            : [];
+        const isBackForward = navEntries.length > 0 && navEntries[0].type === 'back_forward';
+
+        if (isBackForward && !isAuthenticated && !isAuthPage && getStorageFlag() === '1') {
+            window.location.replace(loginUrl);
+        }
+    });
+})();
 </script>
 @stack('scripts')
 </body>

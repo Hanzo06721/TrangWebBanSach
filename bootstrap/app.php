@@ -12,6 +12,8 @@ return Application::configure(basePath: dirname(__DIR__))
     )
     ->withMiddleware(function (Middleware $middleware): void {
         // Bộ lọc trung gian (Middleware) kiểm soát quyền truy cập
+        $middleware->appendToGroup('web', \App\Http\Middleware\PreventBackHistory::class);
+
         $middleware->alias([
             'role'   => \App\Http\Middleware\EnsureUserHasRole::class,   // role:Admin
             'active' => \App\Http\Middleware\EnsureUserIsActive::class,  // tài khoản chưa bị khóa

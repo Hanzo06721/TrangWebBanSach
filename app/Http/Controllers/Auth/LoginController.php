@@ -55,7 +55,9 @@ class LoginController extends Controller
         $request->session()->invalidate();
         $request->session()->regenerateToken();
 
-        return redirect()->route('login')->with('success', 'Bạn đã đăng xuất.');
+        return redirect()->route('login')
+            ->with('success', 'Bạn đã đăng xuất.')
+            ->with('logged_out', true);
     }
 
     private function passwordMatches(string $plain, ?string $hash): bool
